@@ -6,14 +6,21 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "3000:3000"
+      - "5000:5000"
     environment:
-      CLAUDE_API_KEY: ${CLAUDE_API_KEY}
-      LIVEAVATAR_API_KEY: ${LIVEAVATAR_API_KEY}
-      LIVEAVATAR_AVATAR_ID: ${LIVEAVATAR_AVATAR_ID:-default-avatar}
-      PORT: 5000
-      REACT_APP_API_URL: http://localhost:5000
+      - CLAUDE_API_KEY=${CLAUDE_API_KEY}
+      - LIVEAVATAR_API_KEY=${LIVEAVATAR_API_KEY}
+      - LIVEAVATAR_AVATAR_ID=${LIVEAVATAR_AVATAR_ID:-default-avatar}
+      - LIVEAVATAR_API_URL=${LIVEAVATAR_API_URL:-}
+      - PORT=5000
+      - NODE_ENV=production
+      - ALLOWED_ORIGINS=http://localhost:5000,http://localhost:3000
     volumes:
-      - ./prompt.md:/app/prompt.md
-    stdin_open: true
-    tty: true
+      - ./prompt.md:/app/prompt.md:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s

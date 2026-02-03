@@ -8,19 +8,27 @@ COPY server/package.json ./server/
 COPY client/package.json ./client/
 
 # Install all dependencies
-RUN npm install && \
-    cd server && npm install && \
+RUN npm install --omit=dev && \
+    cd server && npm install --omit=dev && \
     cd ../client && npm install && \
     cd ..
 
 # Copy everything
 COPY . .
 
-# Build the React app
+# Build the React app for production
+# Set a placeholder API URL - in production, the backend serves the frontend
+ENV REACT_APP_API_URL=""
 RUN cd client && npm run build
 
-# Expose port 3000 (frontend proxy) and 5000 (backend)
-EXPOSE 3000 5000
+# Clean up client dev dependencies to reduce image size
+RUN cd client && rm -rf node_modules && npm install --omit=dev || true
 
-# Start both server and client
-CMD ["npm", "run", "dev"]
+# Expose backend port (serves both API and static files)
+EXPOSE 5000
+
+# Set production mode
+ENV NODE_ENV=production
+
+# Start the server (serves API + static React build)
+CMD ["node", "server/index.js"]
